@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مبيعاتي</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px;color:#172033}
+header{background:#1e3a8a;color:white;padding:20px;border-radius:16px}
+.card{background:white;padding:15px;margin:12px 0;border-radius:14px;box-shadow:0 2px 8px #ddd}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;margin:10px 0 5px}
+input{width:100%;padding:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:9px;font-size:16px}
+button{padding:12px;border:0;border-radius:10px;cursor:pointer;font-size:16px}
+.add{background:#2563eb;color:white;width:100%;margin-top:15px}
+.delete{background:#fee2e2;color:#991b1b}
+.green{color:#15803d;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📊 مبيعاتي</h2>
+<p>متابعة المبيعات والأرباح</p>
+</header>
+
+<div class="stats">
+<div class="card">
+<p>مبيعات اليوم</p>
+<h3 id="todaySales">0 دج</h3>
+</div>
+<div class="card">
+<p>ربح اليوم</p>
+<h3 id="todayProfit" class="green">0 دج</h3>
+</div>
+<div class="card">
+<p>مبيعات الشهر</p>
+<h3 id="monthSales">0 دج</h3>
+</div>
+<div class="card">
+<p>ربح الشهر</p>
+<h3 id="monthProfit" class="green">0 دج</h3>
+</div>
+</div>
+
+<div class="card">
+<h3>➕ تسجيل بيع</h3>
+
+<form id="form">
+<label>اسم السلعة</label>
+<input id="name" required placeholder="اسم السلعة">
+
+<label>سعر الشراء</label>
+<input id="cost" type="number" min="0" required>
+
+<label>سعر البيع</label>
+<input id="price" type="number" min="0" required>
+
+<label>الكمية</label>
+<input id="qty" type="number" min="1" value="1" required>
+
+<label>التاريخ</label>
+<input id="date" type="date" required>
+
+<button class="add">حفظ البيع</button>
+</form>
+</div>
+
+<div class="card">
+<h3>🧾 سجل المبيعات</h3>
+<div id="list">لا توجد مبيعات بعد</div>
+</div>
+
+<script>
+let sales=JSON.parse(localStorage.getItem("sales")||"[]");
+
+const $=id=>document.getElementById(id);
+const now=new Date();
+$("date").value=now.toISOString().slice(0,10);
+
+function money(n){
+return Math.round(n).toLocaleString("fr-FR")+" دج";
+}
+
+function save(){
+localStorage.setItem("sales",JSON.stringify(sales));
+render();
+}
+
+function render(){
+let today=new Date().toISOString().slice(0,10);
+let month=today.slice(0,7);
+
+let ds=sales.filter(s=>s.date===today);
+let ms=sales.filter(s=>s.date.startsWith(month));
+
+$("todaySales").textContent=money(ds.reduce((a,s)=>a+s.price*s.qty,0));
+$("todayProfit").textContent=money(ds.reduce((a,s)=>a+(s.price-s.cost)*s.qty,0));
+$("monthSales").textContent=money(ms.reduce((a,s)=>a+s.price*s.qty,0));
+$("monthProfit").textContent=money(ms.reduce((a,s)=>a+(s.price-s.cost)*s.qty,0));
+
+let list=$("list");
+list.innerHTML="";
+
+if(!sales.length){
+list.textContent="لا توجد مبيعات بعد";
+return;
+}
+
+sales.slice().reverse().forEach(s=>{
+let div=document.createElement("div");
+div.className="card";
+
+let info=document.createElement("div");
+info.textContent=s.name+" × "+s.qty+" | "+s.date+" | بيع: "+money(s.price*s.qty);
+
+let profit=document.createElement("p");
+profit.className="green";
+profit.textContent="الربح: "+money((s.price-s.cost)*s.qty);
+
+let del=document.createElement("button");
+del.className="delete";
+del.textContent="حذف";
+del.onclick=()=>{
+if(confirm("حذف هذه العملية؟")){
+sales=sales.filter(x=>x.id!==s.id);
+save();
+}
+};
+
+div.append(info,profit,del);
+list.appendChild(div);
+});
+}
+
+$("form").addEventListener("submit",function(e){
+e.preventDefault();
+
+sales.push({
+id:Date.now(),
+name:$("name").value,
+cost:Number($("cost").value),
+price:Number($("price").value),
+qty:Number($("qty").value),
+date:$("date").value
+});
+
+save();
+this.reset();
+$("qty").value=1;
+$("date").value=new Date().toISOString().slice(0,10);
+});
+
+render();
+</script>
+
+</body>
+</html>
